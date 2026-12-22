@@ -97,22 +97,29 @@
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
+          problems: rows[1].resources,
+          allergies: rows[2].resources,
+          medications: rows[3].resources,
+          immunizations: rows[4].resources,
+          results: rows[5].resources,
+          searchErrors: rows.slice(1).filter(function (result) { return result.error; })
         };
         return summary;
       });
     }
 
     function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+      var query = type + "?patient=" + encodeURIComponent(patientId) + "&_count=20";
+      return client.request(query).then(function (bundle) {
+        var resources = ((bundle && bundle.entry) || []).map(function (entry) {
+          return entry.resource;
+        }).filter(Boolean);
+        console.info("[myVax] " + type + " search succeeded:", resources.length, "resource(s).");
+        return { resources: resources, error: null };
+      }).catch(function (error) {
+        console.error("[myVax] " + type + " search failed:", error);
+        return { resources: [], error: error };
+      });
     }
 
     function showSummary(data) {
@@ -130,6 +137,12 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+      if (data.searchErrors.length) {
+        var details = data.searchErrors.map(function (result) {
+          return result.error && result.error.message ? result.error.message : "Request failed";
+        });
+        showError("Some patient information could not be retrieved. Check the browser console for the resource type and full FHIR error. " + details.join(" | "));
+      }
     }
 
     function fillList(id, items, label) {
