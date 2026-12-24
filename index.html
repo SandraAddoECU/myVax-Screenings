@@ -102,6 +102,12 @@
           </button>
           <ul class="history-list" id="screenings-list" aria-live="polite" hidden></ul>
         </section>
+        <section class="history-group">
+          <button class="history-toggle" id="vitals-toggle" type="button" aria-expanded="false" aria-controls="vitals-list">
+            <span>Vital Signs <span class="history-count" id="vitals-count"></span></span><span aria-hidden="true">+</span>
+          </button>
+          <ul class="history-list" id="vitals-list" aria-live="polite" hidden></ul>
+        </section>
       </section>
       <section class="supporting">
         <details>
@@ -145,6 +151,7 @@
     });
     bindHistoryToggle("vaccines-toggle", "vaccines-list");
     bindHistoryToggle("screenings-toggle", "screenings-list");
+    bindHistoryToggle("vitals-toggle", "vitals-list");
 
     function bindHistoryToggle(buttonId, listId) {
       var button = document.getElementById(buttonId);
@@ -232,11 +239,12 @@
       });
       data.results.forEach(function (item) {
         var name = codeText(item.code) || "Observation";
-        if (!isScreeningName(name)) return;
-        records.push({
-          type:"screenings", name:name, date:dateValue(item.effectiveDateTime || item.effectivePeriod && item.effectivePeriod.start || item.issued),
-          status:observationResult(item)
-        });
+        var date = dateValue(item.effectiveDateTime || item.effectivePeriod && item.effectivePeriod.start || item.issued);
+        if (isVitalObservation(item)) {
+          records.push({type:"vitals", name:name, date:date, status:observationResult(item)});
+        } else if (isScreeningName(name)) {
+          records.push({type:"screenings", name:name, date:date, status:observationResult(item)});
+        }
       });
       records.sort(function (a,b) { return (b.date || "").localeCompare(a.date || ""); });
       return records;
@@ -252,6 +260,7 @@
     function renderHistory() {
       renderHistoryGroup("vaccines", "vaccines-list", "vaccines-count");
       renderHistoryGroup("screenings", "screenings-list", "screenings-count");
+      renderHistoryGroup("vitals", "vitals-list", "vitals-count");
     }
 
     function renderHistoryGroup(type, listId, countId) {
@@ -262,7 +271,8 @@
       if (!visible.length) {
         var empty = document.createElement("li");
         empty.className = "empty";
-        empty.textContent = type === "vaccines" ? "No vaccine records found." : "No screening records found.";
+        empty.textContent = type === "vaccines" ? "No vaccine records found." :
+          type === "screenings" ? "No screening records found." : "No vital sign measurements found.";
         list.appendChild(empty);
         return;
       }
@@ -270,7 +280,8 @@
         var li = document.createElement("li"); li.className = "history-item";
         var left = document.createElement("div");
         var title = document.createElement("div"); title.className = "record-title"; title.textContent = item.name;
-        var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = type === "vaccines" ? "Vaccine" : "Screening";
+        var tag = document.createElement("span"); tag.className = "tag";
+        tag.textContent = type === "vaccines" ? "Vaccine" : type === "screenings" ? "Screening" : "Vital Sign";
         title.appendChild(tag);
         var detail = document.createElement("div"); detail.className = "record-detail"; detail.textContent = item.status;
         left.appendChild(title); left.appendChild(detail);
@@ -324,36 +335,68 @@
       var d = new Date(value + "T00:00:00");
       return isNaN(d.getTime()) ? value : d.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
     }
-    function observationResult(item) {
-      var v = item.valueQuantity;
-      if (v && v.value != null) {
-        var numericValue = Number(v.value);
-        var displayValue = Number.isFinite(numericValue)
-          ? numericValue.toFixed(2).replace(/\\.?0+$/, "")
-          : String(v.value);
-        return displayValue + (v.unit ? " " + v.unit : "");
+    function formatQuantity(quantity) {
+      if (!quantity || quantity.value == null) return "";
+      var numericValue = Number(quantity.value);
+      var displayValue = Number.isFinite(numericValue)
+        ? numericValue.toFixed(2).replace(/\.?0+$/, "")
+        : String(quantity.value);
+      return displayValue + (quantity.unit ? " " + quantity.unit : "");
+    }
+
+    function componentHasCode(component, code, displayPattern) {
+      var codings = component.code && component.code.coding || [];
+      return codings.some(function(coding) {
+        return coding.system === "http://loinc.org" && coding.code === code;
+      }) || displayPattern.test(codeText(component.code) || "");
+    }
+
+    function bloodPressureResult(item) {
+      var components = item.component || [];
+      var systolic = components.filter(function(component) {
+        return componentHasCode(component, "8480-6", /systolic/i);
+      })[0];
+      var diastolic = components.filter(function(component) {
+        return componentHasCode(component, "8462-4", /diastolic/i);
+      })[0];
+      var systolicValue = systolic && formatQuantity(systolic.valueQuantity);
+      var diastolicValue = diastolic && formatQuantity(diastolic.valueQuantity);
+      if (systolicValue && diastolicValue) {
+        var systolicUnit = systolic.valueQuantity.unit || "mmHg";
+        var diastolicUnit = diastolic.valueQuantity.unit || systolicUnit;
+        return systolicValue.replace(/\s+[^ \s]+$/, "") + "/" +
+          diastolicValue.replace(/\s+[^ \s]+$/, "") + " " + (systolicUnit || diastolicUnit);
       }
-      if (item.valueString) return item.valueString;
-      if (item.valueCodeableConcept) return codeText(item.valueCodeableConcept);
-      return item.status || "Result not recorded";
+      if (systolicValue) return "Systolic " + systolicValue;
+      if (diastolicValue) return "Diastolic " + diastolicValue;
+      return formatQuantity(item.valueQuantity) || item.valueString ||
+        (item.valueCodeableConcept && codeText(item.valueCodeableConcept)) || "Result not recorded";
+    }
+
+    function observationResult(item) {
+      if (/blood pressure/i.test(observationWords(item)) || hasLoinc(item, ["85354-9"])) {
+        return bloodPressureResult(item);
+      }
+      return formatQuantity(item.valueQuantity) || item.valueString ||
+        (item.valueCodeableConcept && codeText(item.valueCodeableConcept)) || "Result not recorded";
     }
 
 
     function renderOtherObservations(observations) {
       var host = document.getElementById("other-observations");
       host.textContent = "";
-      // Avoid repeating blood pressure and cholesterol items already shown in Screenings.
+      // Vital signs are presented prominently in History; preventive screenings
+      // remain in History as well, so neither group is repeated in this summary.
       var unique = [];
       var seen = Object.create(null);
       observations.filter(function(item) {
-        return !isScreeningName(codeText(item.code));
+        return !isVitalObservation(item) && !isScreeningName(codeText(item.code));
       }).forEach(function(item) {
         var key = observationKey(item) + "|" + observationDate(item) + "|" + observationResult(item);
         if (!seen[key]) { seen[key] = true; unique.push(item); }
       });
 
       var groups = [
-        {title:"Vital Signs", test:isVitalObservation},
         {title:"Cholesterol & Lipids", test:isLipidObservation},
         {title:"Blood Counts", test:isBloodCountObservation},
         {title:"Lifestyle", test:isLifestyleObservation},
@@ -430,8 +473,8 @@
       var note = document.createElement("p");
       note.className = "observation-note";
       note.textContent = host.children.length
-        ? "Measurements already listed in Screenings are not repeated here. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
-        : "No additional observations were found outside the Vaccines and Screenings sections.";
+        ? "Vital signs and preventive screening records are shown in History. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
+        : "No additional observations were found outside the History section.";
       host.appendChild(note);
     }
 
