@@ -43,22 +43,66 @@ The SMART authorization scope requests read access for each resource, including 
 
 ## Publish and verify
 
-1. Keep these files at the repository root and push the approved changes to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**.
-3. Open `launch.html` and sign in as a patient in the SMART Health IT R4 sandbox.
-4. Confirm the patient header, available immunizations and screenings, collapsible history groups, grouped additional observations, and the SMART Health Link/QR workflow. Patient records vary in the sandbox; a missing resource is not automatically an application error.
-5. Test **Create health link** to encrypt the International Patient Summary, host it on the public SHL demo API, and display the QR code.
+The app is published as a GitHub Pages project site. The patient sign-in page is:
 
-| Page | Default GitHub Pages URL |
+**[Open My Vax & Screenings Tracker sign-in](https://sandraaddoecu.github.io/myVax-Screenings/launch.html)**
+
+To publish or verify the deployment:
+
+1. Keep the app files at the repository root and push the approved changes to the `main` branch.
+2. In the GitHub repository, open **Settings → Pages → Build and deployment**.
+3. Select **Deploy from a branch**, choose **main**, and select **/(root)**. Save the settings.
+4. Open the patient sign-in URL above.
+5. Sign in as a patient in the SMART Health IT R4 sandbox and authorize the app.
+6. Confirm that the dashboard displays the selected patient's header and any available immunizations, screenings, history groups, and additional observations.
+7. Test **Create health link** to generate the encrypted International Patient Summary and display its SMART Health Link/QR code.
+
+Sandbox patients do not necessarily have every resource or observation. A section showing no matching records can reflect missing data in that patient's sandbox record; it does not by itself mean sign-in or the FHIR request failed.
+
+| Page | URL |
 | --- | --- |
-| App | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+| Patient sign-in | [launch.html](https://sandraaddoecu.github.io/myVax-Screenings/launch.html) |
+| Dashboard/redirect page | [index.html](https://sandraaddoecu.github.io/myVax-Screenings/index.html) |
+| Health check | [health.html](https://sandraaddoecu.github.io/myVax-Screenings/health.html) |
 
-These URLs assume a project site with the default domain. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+[GitHub Pages setup instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-## SMART sign-in and sharing
+## SMART sign-in configuration
 
-`launch.html` starts a patient-standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The authorization uses the existing `FHIR.oauth2.authorize()` flow and redirects to `index.html`; the app initializes the authorized client with `FHIR.oauth2.ready()`. The sandbox does not implement `Patient/$summary`, so the app assembles the International Patient Summary in the browser. **Create health link** encrypts that document and hosts it on the [SHL demo API](https://api.vaxx.link), then creates a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) that can be opened in the [viewer](https://viewer.tcpdev.org/).
+The app uses a patient-standalone launch against the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The SMART configuration in `launch.html` is:
+
+| Setting | Configured value |
+| --- | --- |
+| FHIR server | SMART Health IT R4 sandbox; the issuer URL is constructed from the sandbox launch configuration in `launch.html`. |
+| Client ID | `my_web_app` |
+| Redirect URI | `index.html` (the GitHub Pages dashboard page) |
+| SMART JavaScript client | `fhirclient@3.0.1` |
+
+The requested scopes are:
+
+| Scope | Purpose |
+| --- | --- |
+| `launch/patient` | Requests the patient context for a patient-standalone launch. |
+| `openid` | Requests OpenID Connect authentication. |
+| `fhirUser` | Requests the authenticated user's FHIR identity. |
+| `patient/Patient.read` | Requests read access to the launched patient's Patient resource. |
+| `patient/AllergyIntolerance.read` | Requests read access to that patient's AllergyIntolerance resources. |
+| `patient/Condition.read` | Requests read access to that patient's Condition resources. |
+| `patient/MedicationRequest.read` | Requests read access to that patient's MedicationRequest resources. |
+| `patient/Immunization.read` | Requests read access to that patient's Immunization resources. |
+| `patient/Observation.read` | Requests read access to that patient's Observation resources. |
+| `patient/Procedure.read` | Requests read access to that patient's Procedure resources. |
+
+These are the scopes the app requests; the authorization server determines the permissions actually granted. The launch page calls `FHIR.oauth2.authorize()`. After the sandbox redirects the patient to `index.html`, the dashboard calls `FHIR.oauth2.ready()` to initialize the authorized SMART client and uses the selected patient context for its FHIR requests.
+
+## Security and test data
+
+This is a static browser application and uses a public SMART client configuration. The client ID `my_web_app` is not a password or secret. No client secret is included in the application source. The SMART client library handles the browser authorization flow and authorized FHIR requests. Do not commit client secrets, access tokens, refresh tokens, passwords, or other credentials to this public repository.
+
+The app is tested with synthetic patient data from the SMART Health IT R4 sandbox; it is not intended to contain real patient records. The dashboard displays data returned for the patient selected during authorization. Missing records are shown as unavailable/not recorded rather than being treated as a negative clinical finding.
+
+## SMART Health Link and summary sharing
+
+The sandbox does not implement `Patient/$summary`, so the app assembles the International Patient Summary in the browser from the FHIR resources it retrieves. **Create health link** encrypts that document and hosts it on the [SHL demo API](https://api.vaxx.link), then creates a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) that can be opened in the [viewer](https://viewer.tcpdev.org/). This demo sharing workflow creates a shareable summary; it does not write information into a receiving provider's medical record.
 
 [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html) · [HL7 International Patient Summary](https://hl7.org/fhir/uv/ips/)
