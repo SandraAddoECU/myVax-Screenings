@@ -329,6 +329,123 @@
       return item.status || "Result not recorded";
     }
 
+
+    function renderOtherObservations(observations) {
+      var host = document.getElementById("other-observations");
+      host.textContent = "";
+      // Avoid repeating blood pressure and cholesterol items already shown in Screenings.
+      var unique = [];
+      var seen = Object.create(null);
+      observations.filter(function(item) {
+        return !isScreeningName(codeText(item.code));
+      }).forEach(function(item) {
+        var key = observationKey(item) + "|" + observationDate(item) + "|" + observationResult(item);
+        if (!seen[key]) { seen[key] = true; unique.push(item); }
+      });
+
+      var groups = [
+        {title:"Vital Signs", test:isVitalObservation},
+        {title:"Cholesterol & Lipids", test:isLipidObservation},
+        {title:"Blood Counts", test:isBloodCountObservation},
+        {title:"Lifestyle", test:isLifestyleObservation},
+        {title:"Other Health Indicators", test:function(){return true;}}
+      ];
+      groups.forEach(function(group) {
+        var byType = Object.create(null);
+        unique.forEach(function(item) {
+          if (group.test(item)) {
+            var key = observationKey(item);
+            if (!byType[key]) byType[key] = [];
+            byType[key].push(item);
+          }
+        });
+        var keys = Object.keys(byType);
+        if (!keys.length) return;
+        var section = document.createElement("details");
+        section.className = "observation-group";
+        var heading = document.createElement("summary");
+        heading.appendChild(document.createTextNode(group.title));
+        var count = document.createElement("span");
+        count.className = "observation-count";
+        count.textContent = keys.length + (keys.length === 1 ? " measurement type" : " measurement types");
+        heading.appendChild(count);
+        section.appendChild(heading);
+        var content = document.createElement("div");
+        content.className = "observation-items";
+        keys.forEach(function(key) {
+          var records = byType[key].sort(function(a,b) {
+            return observationDate(b).localeCompare(observationDate(a));
+          });
+          var latest = records[0];
+          var row = document.createElement("div");
+          row.className = "observation-item";
+          var main = document.createElement("div");
+          main.className = "observation-main";
+          var name = document.createElement("span");
+          name.className = "observation-name";
+          name.textContent = codeText(latest.code) || "Observation";
+          var value = document.createElement("span");
+          value.className = "observation-value";
+          value.textContent = observationResult(latest);
+          main.appendChild(name);
+          main.appendChild(value);
+          row.appendChild(main);
+          var date = document.createElement("div");
+          date.className = "observation-date";
+          date.textContent = observationDate(latest) ? "Latest: " + formatDate(observationDate(latest)) : "Latest date not recorded";
+          row.appendChild(date);
+          if (records.length > 1) {
+            var history = document.createElement("details");
+            history.className = "observation-history";
+            var historyTitle = document.createElement("summary");
+            historyTitle.textContent = "View " + records.length + " measurements";
+            history.appendChild(historyTitle);
+            var list = document.createElement("ul");
+            records.forEach(function(item) {
+              var li = document.createElement("li");
+              li.textContent = (observationDate(item) ? formatDate(observationDate(item)) : "Date not recorded") + " — " + observationResult(item);
+              list.appendChild(li);
+            });
+            history.appendChild(list);
+            row.appendChild(history);
+          }
+          content.appendChild(row);
+        });
+        section.appendChild(content);
+        host.appendChild(section);
+      });
+      var note = document.createElement("p");
+      note.className = "observation-note";
+      note.textContent = host.children.length
+        ? "Measurements already listed in Screenings are not repeated here. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
+        : "No additional observations were found outside the Vaccines and Screenings sections.";
+      host.appendChild(note);
+    }
+
+    function observationDate(item) {
+      return dateValue(item.effectiveDateTime || (item.effectivePeriod && item.effectivePeriod.start) || item.issued || (item.meta && item.meta.lastUpdated));
+    }
+    function observationKey(item) {
+      var codings = item.code && item.code.coding || [];
+      var loinc = codings.filter(function(coding){return coding.system === "http://loinc.org";})[0];
+      return loinc ? "loinc:" + loinc.code : (codeText(item.code) || "other").toLowerCase();
+    }
+    function observationWords(item) {
+      return ((codeText(item.code) || "") + " " + (item.code && item.code.coding || []).map(function(coding){return coding.code || "";}).join(" ")).toLowerCase();
+    }
+    function isVitalObservation(item) {
+      return /blood pressure|systolic|diastolic|body height|height|body weight|weight|body mass index|bmi|temperature|heart rate|pulse|respiratory rate|oxygen saturation/.test(observationWords(item));
+    }
+    function isLipidObservation(item) {
+      return /cholesterol|lipid|hdl|ldl|triglyceride/.test(observationWords(item));
+    }
+    function isBloodCountObservation(item) {
+      return /hemoglobin|haemoglobin|hematocrit|haematocrit|platelet|leukocyte|white blood cell|erythrocyte|red blood cell|mcv|mchc|mch|rdw|neutrophil|lymphocyte|monocyte|eosinophil|basophil/.test(observationWords(item));
+    }
+    function isLifestyleObservation(item) {
+      return /tobacco|smoking|alcohol|physical activity|exercise/.test(observationWords(item));
+    }
+
     function fillList(id, items, label) {
       var list = document.getElementById(id); list.textContent = "";
       if (!items.length) { var empty = document.createElement("li"); empty.textContent = "None recorded"; list.appendChild(empty); return; }
