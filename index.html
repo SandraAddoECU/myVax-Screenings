@@ -44,6 +44,20 @@
     .supporting summary { cursor:pointer; font-weight:650; }
     .supporting h3 { font-size:.95rem; margin:16px 0 5px; }
     .supporting ul { margin:0; padding-left:20px; }
+    .observation-groups { display:grid; gap:10px; margin-top:10px; }
+    .observation-group { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+    .observation-group > summary { display:flex; justify-content:space-between; gap:12px; padding:11px 13px; background:#f8fafc; cursor:pointer; font-weight:650; }
+    .observation-group > summary:hover { background:var(--blue-soft); }
+    .observation-count,.observation-date,.observation-history { color:var(--muted); font-size:.85rem; }
+    .observation-items { padding:0 13px; }
+    .observation-item { padding:11px 0; border-bottom:1px solid #edf0f4; }
+    .observation-item:last-child { border-bottom:0; }
+    .observation-main { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .observation-name,.observation-value { font-weight:600; }
+    .observation-history { margin-top:5px; }
+    .observation-history summary { cursor:pointer; }
+    .observation-history ul { margin:5px 0 0; padding-left:18px; }
+    .observation-note { margin:8px 0 0; color:var(--muted); font-size:.85rem; }
     .share { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
     .primary { border:0; border-radius:8px; padding:9px 14px; background:var(--blue); color:#fff; }
     textarea { width:100%; min-height:76px; margin-top:8px; font:inherit; }
@@ -95,7 +109,7 @@
           <h3>Problems</h3><ul id="problems"></ul>
           <h3>Allergies</h3><ul id="allergies"></ul>
           <h3>Medications</h3><ul id="medications"></ul>
-          <h3>Other observations</h3><ul id="results"></ul>
+          <h3>Other observations</h3><div id="other-observations" class="observation-groups"></div>
         </details>
         <div class="share">
           <h2>SMART Health Link</h2>
@@ -187,7 +201,7 @@
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
-      fillList("results", data.results, resultLine);
+      renderOtherObservations(data.results);
       historyRecords = buildHistory(data);
       renderHistory();
       renderReminders(data);
