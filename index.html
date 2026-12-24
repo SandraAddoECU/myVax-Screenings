@@ -44,6 +44,20 @@
     .supporting summary { cursor:pointer; font-weight:650; }
     .supporting h3 { font-size:.95rem; margin:16px 0 5px; }
     .supporting ul { margin:0; padding-left:20px; }
+    .observation-groups { display:grid; gap:10px; margin-top:10px; }
+    .observation-group { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+    .observation-group > summary { display:flex; justify-content:space-between; gap:12px; padding:11px 13px; background:#f8fafc; cursor:pointer; font-weight:650; }
+    .observation-group > summary:hover { background:var(--blue-soft); }
+    .observation-count,.observation-date,.observation-history { color:var(--muted); font-size:.85rem; }
+    .observation-items { padding:0 13px; }
+    .observation-item { padding:11px 0; border-bottom:1px solid #edf0f4; }
+    .observation-item:last-child { border-bottom:0; }
+    .observation-main { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .observation-name,.observation-value { font-weight:600; }
+    .observation-history { margin-top:5px; }
+    .observation-history summary { cursor:pointer; }
+    .observation-history ul { margin:5px 0 0; padding-left:18px; }
+    .observation-note { margin:8px 0 0; color:var(--muted); font-size:.85rem; }
     .share { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
     .primary { border:0; border-radius:8px; padding:9px 14px; background:var(--blue); color:#fff; }
     textarea { width:100%; min-height:76px; margin-top:8px; font:inherit; }
@@ -95,7 +109,7 @@
           <h3>Problems</h3><ul id="problems"></ul>
           <h3>Allergies</h3><ul id="allergies"></ul>
           <h3>Medications</h3><ul id="medications"></ul>
-          <h3>Other observations</h3><ul id="results"></ul>
+          <h3>Other observations</h3><div id="other-observations" class="observation-groups"></div>
         </details>
         <div class="share">
           <h2>SMART Health Link</h2>
@@ -187,7 +201,7 @@
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
-      fillList("results", data.results, resultLine);
+      renderOtherObservations(data.results);
       historyRecords = buildHistory(data);
       renderHistory();
       renderReminders(data);
@@ -313,6 +327,136 @@
       if (item.valueString) return item.valueString;
       if (item.valueCodeableConcept) return codeText(item.valueCodeableConcept);
       return item.status || "Result not recorded";
+    }
+
+
+    function renderOtherObservations(observations) {
+      var host = document.getElementById("other-observations");
+      host.textContent = "";
+      // Avoid repeating blood pressure and cholesterol items already shown in Screenings.
+      var unique = [];
+      var seen = Object.create(null);
+      observations.filter(function(item) {
+        return !isScreeningName(codeText(item.code));
+      }).forEach(function(item) {
+        var key = observationKey(item) + "|" + observationDate(item) + "|" + observationResult(item);
+        if (!seen[key]) { seen[key] = true; unique.push(item); }
+      });
+
+      var groups = [
+        {title:"Vital Signs", test:isVitalObservation},
+        {title:"Cholesterol & Lipids", test:isLipidObservation},
+        {title:"Blood Counts", test:isBloodCountObservation},
+        {title:"Lifestyle", test:isLifestyleObservation},
+        {title:"Other Health Indicators", test:function(){return true;}}
+      ];
+      var assignedTypes = Object.create(null);
+      groups.forEach(function(group) {
+        var byType = Object.create(null);
+        unique.forEach(function(item) {
+          var key = observationKey(item);
+          if (!assignedTypes[key] && group.test(item)) {
+            assignedTypes[key] = true;
+            if (!byType[key]) byType[key] = [];
+            byType[key].push(item);
+          } else if (assignedTypes[key] && byType[key]) {
+            byType[key].push(item);
+          }
+        });
+        var keys = Object.keys(byType);
+        if (!keys.length) return;
+        var section = document.createElement("details");
+        section.className = "observation-group";
+        var heading = document.createElement("summary");
+        heading.appendChild(document.createTextNode(group.title));
+        var count = document.createElement("span");
+        count.className = "observation-count";
+        count.textContent = keys.length + (keys.length === 1 ? " measurement type" : " measurement types");
+        heading.appendChild(count);
+        section.appendChild(heading);
+        var content = document.createElement("div");
+        content.className = "observation-items";
+        keys.forEach(function(key) {
+          var records = byType[key].sort(function(a,b) {
+            return observationDate(b).localeCompare(observationDate(a));
+          });
+          var latest = records[0];
+          var row = document.createElement("div");
+          row.className = "observation-item";
+          var main = document.createElement("div");
+          main.className = "observation-main";
+          var name = document.createElement("span");
+          name.className = "observation-name";
+          name.textContent = codeText(latest.code) || "Observation";
+          var value = document.createElement("span");
+          value.className = "observation-value";
+          value.textContent = observationResult(latest);
+          main.appendChild(name);
+          main.appendChild(value);
+          row.appendChild(main);
+          var date = document.createElement("div");
+          date.className = "observation-date";
+          date.textContent = observationDate(latest) ? "Latest: " + formatDate(observationDate(latest)) : "Latest date not recorded";
+          row.appendChild(date);
+          if (records.length > 1) {
+            var history = document.createElement("details");
+            history.className = "observation-history";
+            var historyTitle = document.createElement("summary");
+            historyTitle.textContent = "View " + records.length + " measurements";
+            history.appendChild(historyTitle);
+            var list = document.createElement("ul");
+            records.forEach(function(item) {
+              var li = document.createElement("li");
+              li.textContent = (observationDate(item) ? formatDate(observationDate(item)) : "Date not recorded") + " — " + observationResult(item);
+              list.appendChild(li);
+            });
+            history.appendChild(list);
+            row.appendChild(history);
+          }
+          content.appendChild(row);
+        });
+        section.appendChild(content);
+        host.appendChild(section);
+      });
+      var note = document.createElement("p");
+      note.className = "observation-note";
+      note.textContent = host.children.length
+        ? "Measurements already listed in Screenings are not repeated here. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
+        : "No additional observations were found outside the Vaccines and Screenings sections.";
+      host.appendChild(note);
+    }
+
+    function observationDate(item) {
+      return dateValue(item.effectiveDateTime || (item.effectivePeriod && item.effectivePeriod.start) || item.issued || (item.meta && item.meta.lastUpdated));
+    }
+    function observationKey(item) {
+      var codings = item.code && item.code.coding || [];
+      var loinc = codings.filter(function(coding){return coding.system === "http://loinc.org";})[0];
+      return loinc ? "loinc:" + loinc.code : (codeText(item.code) || "other").toLowerCase();
+    }
+    function observationWords(item) {
+      return ((codeText(item.code) || "") + " " + (item.code && item.code.coding || []).map(function(coding){return coding.code || "";}).join(" ")).toLowerCase();
+    }
+    function hasLoinc(item, codes) {
+      return (item.code && item.code.coding || []).some(function(coding) {
+        return coding.system === "http://loinc.org" && codes.indexOf(coding.code) !== -1;
+      });
+    }
+    function isVitalObservation(item) {
+      return hasLoinc(item, ["39156-5","8302-2","29463-7","85354-9","8480-6","8462-4","8310-5","8867-4","9279-1","59408-5"]) ||
+        /blood pressure|systolic|diastolic|body height|height|body weight|weight|body mass index|bmi|temperature|heart rate|pulse|respiratory rate|oxygen saturation/.test(observationWords(item));
+    }
+    function isLipidObservation(item) {
+      return hasLoinc(item, ["2093-3","2085-9","13457-7","2571-8"]) ||
+        /cholesterol|lipid|hdl|ldl|triglyceride/.test(observationWords(item));
+    }
+    function isBloodCountObservation(item) {
+      return hasLoinc(item, ["718-7","4544-3","777-3","6690-2","789-8","787-2","785-6","786-4","788-0"]) ||
+        /hemoglobin|haemoglobin|hematocrit|haematocrit|platelet|leukocyte|white blood cell|erythrocyte|red blood cell|mcv|mchc|mch|rdw|neutrophil|lymphocyte|monocyte|eosinophil|basophil/.test(observationWords(item));
+    }
+    function isLifestyleObservation(item) {
+      return hasLoinc(item, ["72166-2"]) ||
+        /tobacco|smoking|alcohol|physical activity|exercise/.test(observationWords(item));
     }
 
     function fillList(id, items, label) {
