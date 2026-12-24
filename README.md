@@ -8,10 +8,12 @@ A patient-facing SMART on FHIR application for viewing a patient's immunization 
 - Immunization history with vaccine name, administration date, and status.
 - Preventive screening history from matching Procedure and Observation resources, including screening name, date, and available status/result.
 - Action Needed reminders using simple, transparent example rules for Tdap (10-year interval), blood pressure (one year), and cholesterol/lipid observations (one year). These are prompts to review care, not clinical recommendations or proof that care is up to date.
-- History filters: All, Vaccines, and Screenings.
+- Collapsible Vaccines and Screenings history groups, each with a record count.
+- Additional patient observations grouped into Vital Signs, Cholesterol & Lipids, Blood Counts, Lifestyle, and Other Health Indicators. Each group can be expanded independently; measurement types show the latest result first and retain dated history.
+- Observation grouping uses LOINC codes when recognized, with display-name matching as a fallback. Blood pressure and cholesterol observations already shown in Screenings are not repeated in Other Observations, and exact duplicates with the same type, date, and result are combined.
 - Existing International Patient Summary generation and SMART Health Link encryption/QR-code sharing.
 
-Records are scoped to the patient selected during SMART authorization. If a resource is not present in the sandbox or the patient record, the app displays no matching records rather than fabricating data. Observation screening classification uses recognizable display-name terms; other observations remain available under Additional patient summary.
+Records are scoped to the patient selected during SMART authorization. If a resource is not present in the sandbox or the patient record, the app displays no matching records rather than fabricating data. Screening classification uses recognizable display-name terms; other observations remain available under Additional patient summary.
 
 ## FHIR resources and queries
 
@@ -44,7 +46,7 @@ The SMART authorization scope requests read access for each resource, including 
 1. Keep these files at the repository root and push the approved changes to `main`.
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**.
 3. Open `launch.html` and sign in as a patient in the SMART Health IT R4 sandbox.
-4. Confirm the patient header, available immunizations and screenings, and all three history filters. Patient records vary in the sandbox; a missing resource is not automatically an application error.
+4. Confirm the patient header, available immunizations and screenings, collapsible history groups, grouped additional observations, and the SMART Health Link/QR workflow. Patient records vary in the sandbox; a missing resource is not automatically an application error.
 5. Test **Create health link** to encrypt the International Patient Summary, host it on the public SHL demo API, and display the QR code.
 
 | Page | Default GitHub Pages URL |
