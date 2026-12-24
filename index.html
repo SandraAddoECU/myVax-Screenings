@@ -323,7 +323,13 @@
     }
     function observationResult(item) {
       var v = item.valueQuantity;
-      if (v && v.value != null) return String(v.value) + (v.unit ? " " + v.unit : "");
+      if (v && v.value != null) {
+        var numericValue = Number(v.value);
+        var displayValue = Number.isFinite(numericValue)
+          ? numericValue.toFixed(2).replace(/\\.?0+$/, "")
+          : String(v.value);
+        return displayValue + (v.unit ? " " + v.unit : "");
+      }
       if (item.valueString) return item.valueString;
       if (item.valueCodeableConcept) return codeText(item.valueCodeableConcept);
       return item.status || "Result not recorded";
