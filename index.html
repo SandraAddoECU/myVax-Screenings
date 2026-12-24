@@ -350,12 +350,16 @@
         {title:"Lifestyle", test:isLifestyleObservation},
         {title:"Other Health Indicators", test:function(){return true;}}
       ];
+      var assignedTypes = Object.create(null);
       groups.forEach(function(group) {
         var byType = Object.create(null);
         unique.forEach(function(item) {
-          if (group.test(item)) {
-            var key = observationKey(item);
+          var key = observationKey(item);
+          if (!assignedTypes[key] && group.test(item)) {
+            assignedTypes[key] = true;
             if (!byType[key]) byType[key] = [];
+            byType[key].push(item);
+          } else if (assignedTypes[key] && byType[key]) {
             byType[key].push(item);
           }
         });
