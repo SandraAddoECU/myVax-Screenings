@@ -351,6 +351,15 @@
       }) || displayPattern.test(codeText(component.code) || "");
     }
 
+    function formatBloodPressureQuantity(quantity) {
+      if (!quantity || quantity.value == null) return "";
+      var numericValue = Number(quantity.value);
+      var displayValue = Number.isFinite(numericValue)
+        ? String(Math.round(numericValue))
+        : String(quantity.value);
+      return displayValue + (quantity.unit ? " " + quantity.unit : "");
+    }
+
     function bloodPressureResult(item) {
       var components = item.component || [];
       var systolic = components.filter(function(component) {
@@ -359,8 +368,8 @@
       var diastolic = components.filter(function(component) {
         return componentHasCode(component, "8462-4", /diastolic/i);
       })[0];
-      var systolicValue = systolic && formatQuantity(systolic.valueQuantity);
-      var diastolicValue = diastolic && formatQuantity(diastolic.valueQuantity);
+      var systolicValue = systolic && formatBloodPressureQuantity(systolic.valueQuantity);
+      var diastolicValue = diastolic && formatBloodPressureQuantity(diastolic.valueQuantity);
       if (systolicValue && diastolicValue) {
         var systolicUnit = systolic.valueQuantity.unit || "mmHg";
         var diastolicUnit = diastolic.valueQuantity.unit || systolicUnit;
