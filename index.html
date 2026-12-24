@@ -437,17 +437,26 @@
     function observationWords(item) {
       return ((codeText(item.code) || "") + " " + (item.code && item.code.coding || []).map(function(coding){return coding.code || "";}).join(" ")).toLowerCase();
     }
+    function hasLoinc(item, codes) {
+      return (item.code && item.code.coding || []).some(function(coding) {
+        return coding.system === "http://loinc.org" && codes.indexOf(coding.code) !== -1;
+      });
+    }
     function isVitalObservation(item) {
-      return /blood pressure|systolic|diastolic|body height|height|body weight|weight|body mass index|bmi|temperature|heart rate|pulse|respiratory rate|oxygen saturation/.test(observationWords(item));
+      return hasLoinc(item, ["39156-5","8302-2","29463-7","85354-9","8480-6","8462-4","8310-5","8867-4","9279-1","59408-5"]) ||
+        /blood pressure|systolic|diastolic|body height|height|body weight|weight|body mass index|bmi|temperature|heart rate|pulse|respiratory rate|oxygen saturation/.test(observationWords(item));
     }
     function isLipidObservation(item) {
-      return /cholesterol|lipid|hdl|ldl|triglyceride/.test(observationWords(item));
+      return hasLoinc(item, ["2093-3","2085-9","13457-7","2571-8"]) ||
+        /cholesterol|lipid|hdl|ldl|triglyceride/.test(observationWords(item));
     }
     function isBloodCountObservation(item) {
-      return /hemoglobin|haemoglobin|hematocrit|haematocrit|platelet|leukocyte|white blood cell|erythrocyte|red blood cell|mcv|mchc|mch|rdw|neutrophil|lymphocyte|monocyte|eosinophil|basophil/.test(observationWords(item));
+      return hasLoinc(item, ["718-7","4544-3","777-3","6690-2","789-8","787-2","785-6","786-4","788-0"]) ||
+        /hemoglobin|haemoglobin|hematocrit|haematocrit|platelet|leukocyte|white blood cell|erythrocyte|red blood cell|mcv|mchc|mch|rdw|neutrophil|lymphocyte|monocyte|eosinophil|basophil/.test(observationWords(item));
     }
     function isLifestyleObservation(item) {
-      return /tobacco|smoking|alcohol|physical activity|exercise/.test(observationWords(item));
+      return hasLoinc(item, ["72166-2"]) ||
+        /tobacco|smoking|alcohol|physical activity|exercise/.test(observationWords(item));
     }
 
     function fillList(id, items, label) {
