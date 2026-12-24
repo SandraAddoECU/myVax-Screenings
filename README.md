@@ -1,4 +1,4 @@
-# MyVax & Screening Tracker
+# My Vax & Screenings Tracker
 
 A patient-facing SMART on FHIR application for viewing a patient's immunization and preventive screening history. The static app is hosted on GitHub Pages and uses the SMART Health IT R4 sandbox for patient sign-in and FHIR data.
 
