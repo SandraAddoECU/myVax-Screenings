@@ -339,7 +339,7 @@
       if (!quantity || quantity.value == null) return "";
       var numericValue = Number(quantity.value);
       var displayValue = Number.isFinite(numericValue)
-        ? numericValue.toFixed(2).replace(/\\.?0+$/, "")
+        ? numericValue.toFixed(2).replace(/\.?0+$/, "")
         : String(quantity.value);
       return displayValue + (quantity.unit ? " " + quantity.unit : "");
     }
@@ -364,8 +364,8 @@
       if (systolicValue && diastolicValue) {
         var systolicUnit = systolic.valueQuantity.unit || "mmHg";
         var diastolicUnit = diastolic.valueQuantity.unit || systolicUnit;
-        return systolicValue.replace(/\\s+[^\\s]+$/, "") + "/" +
-          diastolicValue.replace(/\\s+[^\\s]+$/, "") + " " + (systolicUnit || diastolicUnit);
+        return systolicValue.replace(/\s+[^ \s]+$/, "") + "/" +
+          diastolicValue.replace(/\s+[^ \s]+$/, "") + " " + (systolicUnit || diastolicUnit);
       }
       if (systolicValue) return "Systolic " + systolicValue;
       if (diastolicValue) return "Diastolic " + diastolicValue;
