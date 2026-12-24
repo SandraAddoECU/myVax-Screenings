@@ -243,7 +243,10 @@
     }
 
     function isScreeningName(name) {
-      return /blood pressure|systolic|diastolic|cholesterol|lipid|mammogra|breast screen|colonoscopy|colorectal|cervical|pap test|pap smear|screening/i.test(name || "");
+      // Keep measurements (vital signs and lipid results) in their clinical
+      // measurement groups. The Screenings history is for preventive screening
+      // procedures/tests such as mammograms, colonoscopies, and cervical screening.
+      return /mammogra|breast screen|colonoscopy|colorectal|cervical|pap test|pap smear|screening/i.test(name || "");
     }
 
     function renderHistory() {
