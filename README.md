@@ -1,31 +1,62 @@
-# SMART Patient App
+# MyVax & Screening Tracker
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+A patient-facing SMART on FHIR application for viewing a patient's immunization and preventive screening history. The static app is hosted on GitHub Pages and uses the SMART Health IT R4 sandbox for patient sign-in and FHIR data.
+
+## Version 1 features
+
+- Patient header with the patient's name, date of birth, calculated age, and administrative gender value from the FHIR Patient resource (shown as the source's recorded sex/gender field).
+- Immunization history with vaccine name, administration date, and status.
+- Preventive screening history from matching Procedure and Observation resources, including screening name, date, and available status/result.
+- Action Needed reminders using simple, transparent example rules for Tdap (10-year interval), blood pressure (one year), and cholesterol/lipid observations (one year). These are prompts to review care, not clinical recommendations or proof that care is up to date.
+- History filters: All, Vaccines, and Screenings.
+- Existing International Patient Summary generation and SMART Health Link encryption/QR-code sharing.
+
+Records are scoped to the patient selected during SMART authorization. If a resource is not present in the sandbox or the patient record, the app displays no matching records rather than fabricating data. Observation screening classification uses recognizable display-name terms; other observations remain available under Additional patient summary.
+
+## FHIR resources and queries
+
+The app obtains the selected patient ID from the SMART client and uses it in patient-scoped searches:
+
+| Resource | Query | Fields used |
+| --- | --- | --- |
+| Patient | `client.patient.read()` | `name`, `birthDate`, `gender` |
+| Immunization | `Immunization?patient={id}&_count=100` | `vaccineCode`, `occurrence[x]`, `status` |
+| Procedure | `Procedure?patient={id}&_count=100` | `code`, `performed[x]`, `status` |
+| Observation | `Observation?patient={id}&_count=100` | `code`, `effective[x]`, `value[x]`, `status` |
+| Condition | `Condition?patient={id}&_count=100` | IPS problems section |
+| AllergyIntolerance | `AllergyIntolerance?patient={id}&_count=100` | IPS allergies section |
+| MedicationRequest | `MedicationRequest?patient={id}&_count=100` | IPS medications section |
+
+The SMART authorization scope requests read access for each resource, including `patient/Procedure.read`. A resource search can fail independently; the app logs resource-specific errors to the browser console and reports that some information could not be retrieved.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
+| `index.html` | Patient dashboard, FHIR queries, history filters, IPS creation, and SMART Health Link/QR sharing. |
+| `launch.html` | Patient standalone SMART launch using `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| `.nojekyll` | Serves files as-is on GitHub Pages. |
+| `README.md` | Project overview and setup instructions. |
 
 ## Publish and verify
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+1. Keep these files at the repository root and push the approved changes to `main`.
+2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**.
+3. Open `launch.html` and sign in as a patient in the SMART Health IT R4 sandbox.
+4. Confirm the patient header, available immunizations and screenings, and all three history filters. Patient records vary in the sandbox; a missing resource is not automatically an application error.
+5. Test **Create health link** to encrypt the International Patient Summary, host it on the public SHL demo API, and display the QR code.
 
 | Page | Default GitHub Pages URL |
 | --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
+| App | `https://<owner>.github.io/<repo>/` |
 | Health check | `https://<owner>.github.io/<repo>/health.html` |
 | Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+These URLs assume a project site with the default domain. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-## Patient sign-in
+## SMART sign-in and sharing
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+`launch.html` starts a patient-standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The authorization uses the existing `FHIR.oauth2.authorize()` flow and redirects to `index.html`; the app initializes the authorized client with `FHIR.oauth2.ready()`. The sandbox does not implement `Patient/$summary`, so the app assembles the International Patient Summary in the browser. **Create health link** encrypts that document and hosts it on the [SHL demo API](https://api.vaxx.link), then creates a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) that can be opened in the [viewer](https://viewer.tcpdev.org/).
+
+[HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html) · [HL7 International Patient Summary](https://hl7.org/fhir/uv/ips/)
