@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MyVax &amp; Screening Tracker</title>
+  <title>My Vax &amp; Screenings Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -25,11 +25,14 @@
     .history { padding:22px 24px; }
     .history-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
     h2 { font-size:1.05rem; margin:0; }
-    .filters { display:flex; gap:8px; flex-wrap:wrap; }
     button { font:inherit; cursor:pointer; }
-    .filter { padding:7px 15px; border:1px solid #aeb8c5; border-radius:8px; background:#fff; color:var(--ink); }
-    .filter[aria-pressed="true"] { background:var(--blue-soft); border-color:var(--blue); color:var(--blue); font-weight:650; }
-    .history-list { list-style:none; padding:0; margin:16px 0 0; }
+    .history-group { margin-top:14px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+    .history-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; padding:13px 15px; border:0; background:#f8fafc; color:var(--ink); text-align:left; font-weight:650; }
+    .history-toggle:hover { background:var(--blue-soft); }
+    .history-toggle:focus-visible { outline:3px solid #93c5fd; outline-offset:-3px; }
+    .history-count { margin-left:8px; color:var(--muted); font-weight:400; }
+    .history-group .history-list { list-style:none; padding:0 15px; margin:0; }
+    .history-group .history-list[hidden] { display:none; }
     .history-item { display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid #edf0f4; }
     .history-item:last-child { border-bottom:0; }
     .record-title { font-weight:600; }
@@ -54,13 +57,13 @@
 <body>
   <main>
     <section id="signed-out">
-      <h1>MyVax &amp; Screening Tracker</h1>
+      <h1>My Vax &amp; Screenings Tracker</h1>
       <p>Sign in as the patient to view immunizations and preventive screening history.</p>
       <p><a href="./launch.html">Sign in</a> · <a href="./health.html">Health check</a></p>
     </section>
 
     <section id="record" class="dashboard" hidden>
-      <h1 class="app-title">MyVax &amp; Screening Tracker</h1>
+      <h1 class="app-title">My Vax &amp; Screenings Tracker</h1>
       <header class="patient">
         <h2 class="patient-name" id="patient-name">Loading patient…</h2>
         <div class="patient-meta">
@@ -72,15 +75,19 @@
         <ul id="reminders"><li>Checking preventive care history…</li></ul>
       </section>
       <section class="history" aria-labelledby="history-title">
-        <div class="history-head">
-          <h2 id="history-title">HISTORY</h2>
-          <div class="filters" role="group" aria-label="Filter history">
-            <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
-            <button class="filter" type="button" data-filter="vaccines" aria-pressed="false">Vaccines</button>
-            <button class="filter" type="button" data-filter="screenings" aria-pressed="false">Screenings</button>
-          </div>
-        </div>
-        <ul class="history-list" id="history-list" aria-live="polite"></ul>
+        <div class="history-head"><h2 id="history-title">HISTORY</h2></div>
+        <section class="history-group">
+          <button class="history-toggle" id="vaccines-toggle" type="button" aria-expanded="false" aria-controls="vaccines-list">
+            <span>Vaccines <span class="history-count" id="vaccines-count"></span></span><span aria-hidden="true">+</span>
+          </button>
+          <ul class="history-list" id="vaccines-list" aria-live="polite" hidden></ul>
+        </section>
+        <section class="history-group">
+          <button class="history-toggle" id="screenings-toggle" type="button" aria-expanded="false" aria-controls="screenings-list">
+            <span>Screenings <span class="history-count" id="screenings-count"></span></span><span aria-hidden="true">+</span>
+          </button>
+          <ul class="history-list" id="screenings-list" aria-live="polite" hidden></ul>
+        </section>
       </section>
       <section class="supporting">
         <details>
@@ -108,7 +115,6 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
     var historyRecords = [];
-    var activeFilter = "all";
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -123,15 +129,19 @@
         document.getElementById("share-status").textContent = error.message || String(error);
       });
     });
-    document.querySelectorAll("[data-filter]").forEach(function (button) {
+    bindHistoryToggle("vaccines-toggle", "vaccines-list");
+    bindHistoryToggle("screenings-toggle", "screenings-list");
+
+    function bindHistoryToggle(buttonId, listId) {
+      var button = document.getElementById(buttonId);
+      var list = document.getElementById(listId);
       button.addEventListener("click", function () {
-        activeFilter = button.getAttribute("data-filter");
-        document.querySelectorAll("[data-filter]").forEach(function (item) {
-          item.setAttribute("aria-pressed", String(item === button));
-        });
-        renderHistory();
+        var expanded = button.getAttribute("aria-expanded") === "true";
+        button.setAttribute("aria-expanded", String(!expanded));
+        list.hidden = expanded;
+        button.lastElementChild.textContent = expanded ? "+" : "−";
       });
-    });
+    }
 
     function loadSummary(client) {
       var id = client.patient.id;
@@ -223,19 +233,27 @@
     }
 
     function renderHistory() {
-      var list = document.getElementById("history-list");
+      renderHistoryGroup("vaccines", "vaccines-list", "vaccines-count");
+      renderHistoryGroup("screenings", "screenings-list", "screenings-count");
+    }
+
+    function renderHistoryGroup(type, listId, countId) {
+      var list = document.getElementById(listId);
       list.textContent = "";
-      var visible = historyRecords.filter(function (item) { return activeFilter === "all" || item.type === activeFilter; });
+      var visible = historyRecords.filter(function (item) { return item.type === type; });
+      document.getElementById(countId).textContent = "(" + visible.length + ")";
       if (!visible.length) {
-        var empty = document.createElement("li"); empty.className = "empty";
-        empty.textContent = activeFilter === "all" ? "No immunization or screening records found." : "No " + (activeFilter === "vaccines" ? "vaccine" : "screening") + " records found.";
-        list.appendChild(empty); return;
+        var empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = type === "vaccines" ? "No vaccine records found." : "No screening records found.";
+        list.appendChild(empty);
+        return;
       }
       visible.forEach(function (item) {
         var li = document.createElement("li"); li.className = "history-item";
         var left = document.createElement("div");
         var title = document.createElement("div"); title.className = "record-title"; title.textContent = item.name;
-        var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = item.type === "vaccines" ? "Vaccine" : "Screening";
+        var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = type === "vaccines" ? "Vaccine" : "Screening";
         title.appendChild(tag);
         var detail = document.createElement("div"); detail.className = "record-detail"; detail.textContent = item.status;
         left.appendChild(title); left.appendChild(detail);
