@@ -1,5 +1,48 @@
 # My Vax & Screenings Tracker
 
+## Launch Instructions
+
+**1. First URL to open**
+
+https://sandraaddoecu.github.io/myVax-Screenings/launch.html
+
+**2. Sandbox or launcher**
+
+The app uses the **SMART Health IT R4 sandbox**. The app's launch page is configured to send the browser to this sandbox automatically; the reviewer does not need to configure a separate FHIR server.
+
+Sandbox website: https://launch.smarthealthit.org/
+
+**3. Launch mode**
+
+**Patient standalone**. This launch mode is configured in the app.
+
+**4. Public configuration values**
+
+The following values are already configured in `launch.html`. They are provided for reference; the reviewer does not need to enter them manually.
+
+| Setting | Value |
+| --- | --- |
+| Client ID | `my_web_app` |
+| Redirect URI | `index.html` |
+| FHIR version | R4 |
+| Launch type | Patient standalone |
+
+**5. Steps to follow**
+
+1. Navigate to the URL in Step 1.
+2. The app redirects to the SMART Health IT R4 sandbox.
+3. Sign in using an available synthetic patient account.
+4. Authorize the requested access.
+5. The sandbox redirects back to the app's dashboard.
+
+**6. What a successful launch should show**
+
+The dashboard should identify the selected patient and display the available patient details, vaccine history, screening history, vital signs, and additional health information. The Action Needed area may also display reminders based on the records returned.
+
+Sandbox patient records vary. An empty section or a **Not recorded** message may be expected when the selected synthetic patient has no matching data.
+
+---
+
 ## Requirement 1: Working app and clear purpose
 
 My Vax & Screenings Tracker is a patient-facing SMART on FHIR web application. It is intended for patients who want to review immunization history, preventive screening history, vital signs, and other health information available in their electronic health record.
