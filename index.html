@@ -443,6 +443,8 @@
         li.textContent = "No reminders identified by the basic Version 1 rules. This is not confirmation that all preventive care is up to date.";
         list.appendChild(li);
       }
+      document.getElementById("reminder-count").textContent =
+        list.children.length + (list.children.length === 1 ? " reminder" : " reminders");
     }
 
     function addReminder(list, text, kind) {
