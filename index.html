@@ -80,6 +80,54 @@
     .error { margin:14px 0; padding:10px 12px; border-radius:8px; background:#fef2f2; color:#991b1b; }
     a { color:var(--teal); }
     @media(max-width:700px) { body { padding:10px 8px 24px; } .topbar { padding:14px; } .brand-logo { width:44px; height:44px; flex-basis:44px; } .brand-name { font-size:1.12rem; } .patient { margin:14px 14px 15px; padding:14px; } .patient-name { font-size:1.45rem; } .action { margin:0 14px 15px; padding:13px 14px; } .history { padding:0 14px 16px; } .supporting { padding:0 14px 16px; } .share { margin:0 14px 16px; } .history-grid { grid-template-columns:1fr; } .history-group.vitals-group { grid-column:auto; } .history-item { flex-direction:column; gap:3px; } .record-date { white-space:normal; } }
+    .action { padding:0; overflow:hidden; }
+    .action-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:68px; padding:12px 16px; border:0; background:var(--pale-teal); color:var(--blue); text-align:left; }
+    .action-toggle:hover { background:#e6f4f5; }
+    .action-toggle:focus-visible { outline:3px solid #8ccbd0; outline-offset:-3px; }
+    .action-subtitle { display:block; margin-top:2px; color:var(--ink); font-size:.9rem; font-weight:400; }
+    .action-right { display:flex; align-items:center; gap:12px; }
+    .action-content { padding:10px 18px 15px; border-top:1px solid #d7e9e9; background:#fff; }
+    .action-content[hidden] { display:none; }
+    .action-kicker { margin:0 0 7px; color:var(--blue); font-size:.86rem; }
+    .action ul { margin:0; padding-left:21px; }
+    .action li + li { margin-top:5px; }
+    .action .clear { color:var(--green); }
+    .share { padding:0; overflow:hidden; background:#fff; }
+    .share-heading { display:flex; align-items:center; gap:12px; padding:13px 17px; background:#dff2f4; }
+    .share-icon { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#bfe7e9; color:var(--teal); font-size:1.3rem; }
+    .share-heading h2 { color:var(--blue); font-size:1.12rem; }
+    .share-heading p { margin:2px 0 0; }
+    .share-content { padding:15px 18px 17px; }
+    .share-intro { display:flex; align-items:center; gap:10px; margin:0 0 12px !important; }
+    .share-shield { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:var(--pale); color:var(--teal); font-weight:800; }
+    .selection-heading { display:flex; justify-content:space-between; gap:12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+    .selection-heading strong { color:#183047; }
+    .share-options { display:grid; }
+    .share-option { display:grid; grid-template-columns:22px minmax(150px,auto) 1fr auto; align-items:center; gap:8px 10px; min-height:39px; padding:6px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+    .share-option strong { color:#183047; font-size:.92rem; }
+    .share-option input { width:18px; height:18px; margin:0; accent-color:var(--teal); cursor:pointer; }
+    .option-description { color:var(--muted); font-size:.86rem; }
+    .mandatory { cursor:default; }
+    .lock { display:inline-flex; align-items:center; justify-content:center; width:19px; font-size:.9rem; }
+    .always-included { color:var(--teal); font-size:.78rem; font-weight:650; white-space:nowrap; }
+    .share-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:13px; }
+    .selection-tools { display:flex; flex-wrap:wrap; gap:9px; }
+    .secondary { padding:8px 13px; border:1px solid var(--blue); border-radius:8px; background:#fff; color:var(--blue); font-weight:600; }
+    .secondary:hover { background:var(--pale); }
+    .primary { padding:10px 16px; background:var(--teal); font-weight:700; }
+    .primary:hover { background:#116a75; }
+    .privacy-note { display:flex; gap:8px; align-items:center; margin:10px 0 0 !important; color:var(--muted); font-size:.83rem; font-style:italic; }
+    .privacy-note span { color:var(--teal); font-style:normal; font-weight:800; }
+    @media(max-width:700px) {
+      .action { margin:0 14px 15px; padding:0; }
+      .action-content { padding:10px 14px 13px; }
+      .share-actions { align-items:stretch; flex-direction:column; }
+      .share-actions .primary { width:100%; }
+      .share-option { grid-template-columns:22px minmax(0,1fr) auto; }
+      .share-option .option-description { grid-column:2 / -1; margin-top:-5px; }
+      .mandatory .option-description { grid-column:2 / -1; }
+      .always-included { grid-column:3; grid-row:1; }
+    }
     @media(max-width:380px) { .brand-name { font-size:1rem; } .sign-out { padding:7px 11px; } .patient-meta { font-size:.9rem; } }
   </style>
 </head>
@@ -112,8 +160,14 @@
         </div>
       </header>
       <section class="action" aria-labelledby="action-title">
-        <h2 id="action-title">ACTION NEEDED (Overdue / Upcoming)</h2>
-        <ul id="reminders"><li>Checking preventive care history…</li></ul>
+        <button class="action-toggle" id="action-toggle" type="button" aria-expanded="true" aria-controls="reminders-panel">
+          <span class="toggle-label"><span class="section-icon" aria-hidden="true">♟</span><span><span id="action-title">Action Needed</span><span class="action-subtitle">Review your available vaccine and screening reminders.</span></span></span>
+          <span class="action-right"><span class="history-count" id="reminder-count"></span><span class="chevron" aria-hidden="true">⌃</span></span>
+        </button>
+        <div id="reminders-panel" class="action-content">
+          <h3 class="action-kicker">ACTION NEEDED (Overdue / Upcoming)</h3>
+          <ul id="reminders"><li>Checking preventive care history…</li></ul>
+        </div>
       </section>
       <section class="history" aria-labelledby="history-title">
         <div class="history-head"><h2 id="history-title">Health Records</h2></div>
@@ -150,12 +204,39 @@
         </details>
       </section>
       <section class="share" aria-labelledby="share-title">
-          <h2 id="share-title">Health Summary &amp; Sharing</h2>
-          <p class="muted">Create an encrypted International Patient Summary and QR code for sharing.</p>
-          <p><button id="share" class="primary" type="button">Create health link</button></p>
+        <div class="share-heading">
+          <span class="share-icon" aria-hidden="true">♥</span>
+          <div><h2 id="share-title">Health Summary &amp; Sharing</h2><p class="muted">Create and share your encrypted health summary.</p></div>
+        </div>
+        <div class="share-content">
+          <p class="share-intro"><span class="share-shield" aria-hidden="true">✓</span> Choose which information to include in your encrypted health summary.</p>
+          <div class="selection-heading"><strong>Include in health link</strong><span id="selection-count" class="muted">6 of 6 selected</span></div>
+          <div class="share-options" role="group" aria-label="Optional health information to include">
+            <div class="share-option mandatory">
+              <span class="lock" aria-hidden="true">🔒</span>
+              <strong>Patient Information</strong>
+              <span class="option-description">Name, date of birth, and demographics</span>
+              <span class="always-included">Always included</span>
+            </div>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="problems" checked><strong>Health Conditions</strong><span class="option-description">Diagnoses and health problems</span></label>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="allergies" checked><strong>Allergies</strong><span class="option-description">Known allergy records</span></label>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="medications" checked><strong>Medications</strong><span class="option-description">Medication history</span></label>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="immunizations" checked><strong>Immunizations</strong><span class="option-description">Vaccination history</span></label>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="vitals" checked><strong>Vital Signs &amp; Measurements</strong><span class="option-description">Height, weight, blood pressure, BMI</span></label>
+            <label class="share-option"><input type="checkbox" class="share-choice" value="labResults" checked><strong>Lab Results</strong><span class="option-description">Cholesterol, blood counts, and other observations</span></label>
+          </div>
+          <div class="share-actions">
+            <div class="selection-tools">
+              <button id="select-all" class="secondary" type="button">✓ Select All</button>
+              <button id="clear-all" class="secondary" type="button">× Clear All</button>
+            </div>
+            <button id="share" class="primary" type="button">▦ Generate Health Link</button>
+          </div>
+          <p class="privacy-note"><span aria-hidden="true">ⓘ</span> Only the selected information will be included in your health link. Patient information is always included.</p>
           <p id="share-status" class="muted" aria-live="polite"></p>
           <textarea id="share-link" hidden readonly aria-label="SMART Health Link"></textarea>
           <div id="qr" aria-label="QR code for the SMART Health Link"></div>
+        </div>
       </section>
     </section>
     <p id="error" class="error" role="alert" hidden></p>
@@ -175,13 +256,28 @@
       event.preventDefault(); sessionStorage.clear(); location.href = "./";
     });
     document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
+      var button = document.getElementById("share");
+      button.disabled = true;
+      createHealthLink(summary, selectedShareOptions()).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
-      });
+      }).finally(function() { button.disabled = false; });
     });
     bindHistoryToggle("vaccines-toggle", "vaccines-list");
     bindHistoryToggle("screenings-toggle", "screenings-list");
     bindHistoryToggle("vitals-toggle", "vitals-content");
+    bindHistoryToggle("action-toggle", "reminders-panel");
+    document.querySelectorAll(".share-choice").forEach(function(input) {
+      input.addEventListener("change", updateSelectionCount);
+    });
+    document.getElementById("select-all").addEventListener("click", function() {
+      document.querySelectorAll(".share-choice").forEach(function(input) { input.checked = true; });
+      updateSelectionCount();
+    });
+    document.getElementById("clear-all").addEventListener("click", function() {
+      document.querySelectorAll(".share-choice").forEach(function(input) { input.checked = false; });
+      updateSelectionCount();
+    });
+    updateSelectionCount();
 
     function bindHistoryToggle(buttonId, listId) {
       var button = document.getElementById(buttonId);
@@ -558,13 +654,25 @@
       items.forEach(function (item) { var li = document.createElement("li"); li.textContent = label(item) || "Unnamed"; list.appendChild(li); });
     }
 
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Existing sharing flow retained.
-    async function createHealthLink(data) {
+    function selectedShareOptions() {
+      var selected = {};
+      document.querySelectorAll(".share-choice").forEach(function(input) {
+        selected[input.value] = input.checked;
+      });
+      return selected;
+    }
+    function updateSelectionCount() {
+      var count = document.querySelectorAll(".share-choice:checked").length;
+      document.getElementById("selection-count").textContent = count + " of 6 selected";
+    }
+
+    // SMART Health Link: patient identity is always included; optional resource
+    // categories are filtered before building and encrypting the IPS document.
+    async function createHealthLink(data, options) {
       var status = document.getElementById("share-status");
       status.textContent = "Encrypting the summary…";
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
+      var bundle = ipsBundle(data, options || selectedShareOptions());
       var keyBytes = crypto.getRandomValues(new Uint8Array(32));
       var key = base64url(keyBytes);
       var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
@@ -587,10 +695,17 @@
       var holder = document.getElementById("qr"); holder.style.display = "block"; holder.textContent = "";
       new QRCode(holder,{text:text,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
     }
-    function ipsBundle(data) {
+    function ipsBundle(data, options) {
+      options = options || {};
       var patient=data.patient, entries=[entry(patient)];
-      var problems=data.problems.map(entry), allergies=data.allergies.map(entry), medications=data.medications.map(entry);
-      var immunizations=data.immunizations.map(entry), results=data.results.map(entry);
+      var problems=options.problems === false ? [] : data.problems.map(entry);
+      var allergies=options.allergies === false ? [] : data.allergies.map(entry);
+      var medications=options.medications === false ? [] : data.medications.map(entry);
+      var immunizations=options.immunizations === false ? [] : data.immunizations.map(entry);
+      var selectedResults=data.results.filter(function(item) {
+        return isVitalObservation(item) ? options.vitals !== false : options.labResults !== false;
+      });
+      var results=selectedResults.map(entry);
       entries=entries.concat(problems,allergies,medications,immunizations,results);
       var composition={
         resourceType:"Composition",status:"final",type:loinc("60591-5","Patient summary Document"),
