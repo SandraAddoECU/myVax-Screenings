@@ -290,7 +290,8 @@
     function renderHistory() {
       renderHistoryGroup("vaccines", "vaccines-list", "vaccines-count");
       renderHistoryGroup("screenings", "screenings-list", "screenings-count");
-      renderHistoryGroup("vitals", "vitals-list", "vitals-count");
+      var vitalCount = historyRecords.filter(function(item) { return item.type === "vitals"; }).length;
+      document.getElementById("vitals-count").textContent = "(" + vitalCount + ")";
     }
 
     function renderHistoryGroup(type, listId, countId) {
@@ -424,18 +425,19 @@
     function renderOtherObservations(observations) {
       var host = document.getElementById("other-observations");
       host.textContent = "";
-      // Vital signs are presented prominently in History; preventive screenings
-      // remain in History as well, so neither group is repeated in this summary.
+      // All observations are grouped here; preventive screening tests remain
+      // in the separate Screenings history section.
       var unique = [];
       var seen = Object.create(null);
       observations.filter(function(item) {
-        return !isVitalObservation(item) && !isScreeningName(codeText(item.code));
+        return !isScreeningName(codeText(item.code));
       }).forEach(function(item) {
         var key = observationKey(item) + "|" + observationDate(item) + "|" + observationResult(item);
         if (!seen[key]) { seen[key] = true; unique.push(item); }
       });
 
       var groups = [
+        {title:"Vital Signs", test:isVitalObservation},
         {title:"Cholesterol & Lipids", test:isLipidObservation},
         {title:"Blood Counts", test:isBloodCountObservation},
         {title:"Lifestyle", test:isLifestyleObservation},
@@ -512,8 +514,8 @@
       var note = document.createElement("p");
       note.className = "observation-note";
       note.textContent = host.children.length
-        ? "Vital signs and preventive screening records are shown in History. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
-        : "No additional observations were found outside the History section.";
+        ? "Observations are grouped by category and measurement type. Exact duplicate entries are combined, while results from different dates are kept in the measurement history."
+        : "No observation records were found for these categories.";
       host.appendChild(note);
     }
 
