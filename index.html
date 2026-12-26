@@ -7,65 +7,80 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    :root { color-scheme: light; --ink:#202938; --muted:#64748b; --line:#dbe2ea; --blue:#155eef; --blue-soft:#eff6ff; --amber:#92400e; --amber-soft:#fffbeb; --green:#166534; --green-soft:#f0fdf4; }
+    :root { color-scheme:light; --ink:#183f50; --muted:#607b84; --line:#dce7e9; --blue:#123f55; --teal:#187b87; --pale:#e7f2f4; --pale-teal:#f0f8f8; --soft:#f5f9fa; --amber:#80551a; --amber-soft:#fff9ed; --green:#21634b; }
     * { box-sizing:border-box; }
-    body { margin:0; padding:24px 16px; background:#f4f6f9; color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
-    main { max-width:850px; margin:0 auto; }
-    .dashboard { overflow:hidden; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 28px rgba(15,23,42,.06); }
-    .app-title { margin:0; padding:20px 24px; border-bottom:1px solid var(--line); text-align:center; font-size:1.25rem; }
-    .patient { padding:22px 24px; text-align:center; }
-    .patient-name { margin:0 0 12px; font-size:1.35rem; }
-    .patient-meta { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 22px; color:var(--muted); }
-    .patient-meta span { white-space:nowrap; }
-    .action { padding:18px 24px; background:var(--amber-soft); border-top:1px solid #f5d89b; border-bottom:1px solid #f5d89b; }
-    .action h2 { margin:0 0 8px; color:var(--amber); font-size:1rem; }
-    .action ul { margin:0; padding-left:22px; }
+    body { margin:0; padding:24px 20px 40px; background:#fff; color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+    main { max-width:1240px; margin:0 auto; }
+    .dashboard { overflow:hidden; background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 28px rgba(18,63,85,.07); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:17px 26px; border-bottom:1px solid var(--line); background:#fff; }
+    .brand { display:flex; align-items:center; gap:13px; min-width:0; }
+    .brand-logo { width:54px; height:54px; flex:0 0 54px; }
+    .brand-name { margin:0; color:var(--blue); font-size:1.35rem; line-height:1.2; font-weight:750; }
+    .sign-out { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:8px 18px; border:0; border-radius:9px; background:var(--blue); color:#fff; font:600 .92rem system-ui,-apple-system,Segoe UI,sans-serif; text-decoration:none; cursor:pointer; }
+    .sign-out:hover { background:#1b596e; }
+    .patient { margin:22px 26px 18px; padding:16px 18px; border-radius:16px; background:var(--pale); text-align:left; }
+    .patient-label { margin:0 0 7px; color:#376a78; font-size:.78rem; font-weight:700; letter-spacing:.035em; }
+    .patient-name { margin:0 0 4px; color:var(--blue); font-size:1.75rem; line-height:1.25; font-weight:650; }
+    .patient-meta { display:flex; flex-wrap:wrap; gap:4px 9px; color:#496a75; font-size:1rem; }
+    .action { margin:0 26px 20px; padding:15px 18px; border:1px solid #d7e9e9; border-radius:12px; background:var(--pale-teal); }
+    .action h2 { margin:0 0 7px; color:var(--blue); font-size:1.05rem; }
+    .action ul { margin:0; padding-left:21px; }
     .action li + li { margin-top:5px; }
     .action .clear { color:var(--green); }
-    .history { padding:22px 24px; }
-    .history-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    .history { padding:0 26px 20px; }
+    .history-head { margin:0 0 11px; }
     h2 { font-size:1.05rem; margin:0; }
+    .history-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     button { font:inherit; cursor:pointer; }
-    .history-group { margin-top:14px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-    .history-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; padding:13px 15px; border:0; background:#f8fafc; color:var(--ink); text-align:left; font-weight:650; }
-    .history-toggle:hover { background:var(--blue-soft); }
-    .history-toggle:focus-visible { outline:3px solid #93c5fd; outline-offset:-3px; }
-    .history-count { margin-left:8px; color:var(--muted); font-weight:400; }
-    .history-group .history-list { list-style:none; padding:0 15px; margin:0; }
-    .history-group .history-list[hidden] { display:none; }
-    .history-item { display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid #edf0f4; }
+    .history-group { min-width:0; border:1px solid var(--line); border-radius:11px; overflow:hidden; background:#fff; }
+    .history-group.vitals-group { grid-column:1 / -1; }
+    .history-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:52px; padding:13px 15px; border:0; background:#fff; color:var(--blue); text-align:left; font-weight:700; }
+    .history-toggle:hover { background:var(--soft); }
+    .history-toggle:focus-visible { outline:3px solid #8ccbd0; outline-offset:-3px; }
+    .toggle-label { display:flex; align-items:center; gap:10px; }
+    .section-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; flex:0 0 30px; border-radius:9px; background:var(--pale); color:var(--teal); font-size:1rem; }
+    .history-count { margin-left:7px; color:var(--muted); font-size:.85rem; font-weight:450; }
+    .chevron { color:#52727b; font-size:1.2rem; line-height:1; }
+    .history-list { list-style:none; padding:0 15px; margin:0; border-top:1px solid #edf2f3; }
+    .history-list[hidden] { display:none; }
+    .history-item { display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid #edf2f4; }
     .history-item:last-child { border-bottom:0; }
-    .record-title { font-weight:600; }
+    .record-title { color:var(--ink); font-weight:650; }
     .record-detail,.muted { color:var(--muted); font-size:.9rem; }
-    .record-date { color:var(--muted); white-space:nowrap; font-size:.9rem; }
-    .tag { display:inline-block; margin-left:7px; padding:1px 7px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:.75rem; }
-    .supporting { padding:0 24px 24px; }
-    .supporting details { border-top:1px solid var(--line); padding-top:14px; }
-    .supporting summary { cursor:pointer; font-weight:650; }
-    .supporting h3 { font-size:.95rem; margin:16px 0 5px; }
-    .supporting ul { margin:0; padding-left:20px; }
-    .observation-groups { display:grid; gap:10px; margin-top:10px; }
+    .record-date { color:var(--muted); white-space:nowrap; font-size:.88rem; }
+    .tag { display:inline-block; margin-left:7px; padding:1px 7px; border-radius:999px; background:#eef5f6; color:#496a75; font-size:.72rem; }
+    .empty { color:#71838a; padding:13px 0; }
+    .vitals-content { padding:0 15px 14px; border-top:1px solid #edf2f3; }
+    .vitals-content .history-list { padding:0; border-top:0; }
+    .observation-groups { display:grid; gap:9px; margin-top:12px; }
     .observation-group { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
-    .observation-group > summary { display:flex; justify-content:space-between; gap:12px; padding:11px 13px; background:#f8fafc; cursor:pointer; font-weight:650; }
-    .observation-group > summary:hover { background:var(--blue-soft); }
-    .observation-count,.observation-date,.observation-history { color:var(--muted); font-size:.85rem; }
-    .observation-items { padding:0 13px; }
-    .observation-item { padding:11px 0; border-bottom:1px solid #edf0f4; }
+    .observation-group > summary { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; background:#f7fafb; color:var(--blue); cursor:pointer; font-weight:650; }
+    .observation-group > summary:hover { background:var(--pale); }
+    .observation-count,.observation-date,.observation-history { color:var(--muted); font-size:.83rem; }
+    .observation-items { padding:0 12px; }
+    .observation-item { padding:10px 0; border-bottom:1px solid #edf2f4; }
     .observation-item:last-child { border-bottom:0; }
     .observation-main { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .observation-name,.observation-value { font-weight:600; }
+    .observation-name,.observation-value { color:var(--ink); font-weight:600; }
     .observation-history { margin-top:5px; }
     .observation-history summary { cursor:pointer; }
     .observation-history ul { margin:5px 0 0; padding-left:18px; }
-    .observation-note { margin:8px 0 0; color:var(--muted); font-size:.85rem; }
-    .share { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
-    .primary { border:0; border-radius:8px; padding:9px 14px; background:var(--blue); color:#fff; }
+    .observation-note { margin:9px 0 0; color:var(--muted); font-size:.82rem; }
+    .supporting { padding:0 26px 20px; }
+    .supporting details { border:1px solid var(--line); border-radius:11px; padding:0 15px; }
+    .supporting summary { padding:14px 0; color:var(--blue); cursor:pointer; font-weight:700; }
+    .supporting h3 { color:var(--teal); font-size:.93rem; margin:12px 0 5px; }
+    .supporting ul { margin:0; padding-left:20px; }
+    .share { margin:0 26px 24px; padding:14px 16px; border:1px solid #d7e9e9; border-radius:11px; background:var(--pale); }
+    .share h2 { color:var(--blue); }
+    .share p { margin:5px 0; }
+    .primary { border:0; border-radius:8px; padding:9px 14px; background:var(--teal); color:#fff; }
     textarea { width:100%; min-height:76px; margin-top:8px; font:inherit; }
     #qr { display:none; margin-top:12px; }
     .error { margin:14px 0; padding:10px 12px; border-radius:8px; background:#fef2f2; color:#991b1b; }
-    .empty { color:var(--muted); padding:16px 0; }
-    a { color:var(--blue); }
-    @media(max-width:560px) { body { padding:12px 8px; } .patient,.action,.history { padding:17px; } .history-head { align-items:flex-start; flex-direction:column; } .history-item { flex-direction:column; gap:2px; } .record-date { white-space:normal; } }
+    a { color:var(--teal); }
+    @media(max-width:700px) { body { padding:10px 8px 24px; } .topbar { padding:14px; } .brand-logo { width:44px; height:44px; flex-basis:44px; } .brand-name { font-size:1.12rem; } .patient { margin:14px 14px 15px; padding:14px; } .patient-name { font-size:1.45rem; } .action { margin:0 14px 15px; padding:13px 14px; } .history { padding:0 14px 16px; } .supporting { padding:0 14px 16px; } .share { margin:0 14px 16px; } .history-grid { grid-template-columns:1fr; } .history-group.vitals-group { grid-column:auto; } .history-item { flex-direction:column; gap:3px; } .record-date { white-space:normal; } }
+    @media(max-width:380px) { .brand-name { font-size:1rem; } .sign-out { padding:7px 11px; } .patient-meta { font-size:.9rem; } }
   </style>
 </head>
 <body>
@@ -77,11 +92,23 @@
     </section>
 
     <section id="record" class="dashboard" hidden>
-      <h1 class="app-title">My Vax &amp; Screenings Tracker</h1>
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-logo" viewBox="0 0 120 120" role="img" aria-label="Calendar with medical cross">
+            <rect x="9" y="18" width="102" height="94" rx="8" fill="#fff" stroke="#123f55" stroke-width="7"/>
+            <path d="M12 25 Q12 21 18 21 H102 Q108 21 108 27 V38 H12 Z" fill="#67c9bd" stroke="#123f55" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M27 8 V29 M49 8 V29 M71 8 V29 M93 8 V29" stroke="#123f55" stroke-width="7" stroke-linecap="round"/>
+            <path d="M53 50 H67 V64 H81 V78 H67 V92 H53 V78 H39 V64 H53 Z" fill="#67c9bd" stroke="#123f55" stroke-width="5" stroke-linejoin="round"/>
+          </svg>
+          <h1 class="brand-name">My Vax &amp; Screenings</h1>
+        </div>
+        <a href="./" id="sign-out" class="sign-out">Sign Out</a>
+      </header>
       <header class="patient">
+        <p class="patient-label">PATIENT RECORD</p>
         <h2 class="patient-name" id="patient-name">Loading patient…</h2>
         <div class="patient-meta">
-          <span id="patient-dob"></span><span id="patient-age"></span><span id="patient-sex"></span>
+          <span id="patient-dob"></span><span>·</span><span id="patient-age"></span><span>·</span><span id="patient-sex"></span>
         </div>
       </header>
       <section class="action" aria-labelledby="action-title">
@@ -89,43 +116,46 @@
         <ul id="reminders"><li>Checking preventive care history…</li></ul>
       </section>
       <section class="history" aria-labelledby="history-title">
-        <div class="history-head"><h2 id="history-title">HISTORY</h2></div>
-        <section class="history-group">
-          <button class="history-toggle" id="vaccines-toggle" type="button" aria-expanded="false" aria-controls="vaccines-list">
-            <span>Vaccines <span class="history-count" id="vaccines-count"></span></span><span aria-hidden="true">+</span>
-          </button>
-          <ul class="history-list" id="vaccines-list" aria-live="polite" hidden></ul>
-        </section>
-        <section class="history-group">
-          <button class="history-toggle" id="screenings-toggle" type="button" aria-expanded="false" aria-controls="screenings-list">
-            <span>Screenings <span class="history-count" id="screenings-count"></span></span><span aria-hidden="true">+</span>
-          </button>
-          <ul class="history-list" id="screenings-list" aria-live="polite" hidden></ul>
-        </section>
-        <section class="history-group">
-          <button class="history-toggle" id="vitals-toggle" type="button" aria-expanded="false" aria-controls="vitals-list">
-            <span>Vital Signs <span class="history-count" id="vitals-count"></span></span><span aria-hidden="true">+</span>
-          </button>
-          <ul class="history-list" id="vitals-list" aria-live="polite" hidden></ul>
-        </section>
+        <div class="history-head"><h2 id="history-title">Health Records</h2></div>
+        <div class="history-grid">
+          <section class="history-group">
+            <button class="history-toggle" id="vaccines-toggle" type="button" aria-expanded="false" aria-controls="vaccines-list">
+              <span class="toggle-label"><span class="section-icon" aria-hidden="true">✚</span><span>Vaccines <span class="history-count" id="vaccines-count"></span></span></span><span class="chevron" aria-hidden="true">⌄</span>
+            </button>
+            <ul class="history-list" id="vaccines-list" aria-live="polite" hidden></ul>
+          </section>
+          <section class="history-group">
+            <button class="history-toggle" id="screenings-toggle" type="button" aria-expanded="false" aria-controls="screenings-list">
+              <span class="toggle-label"><span class="section-icon" aria-hidden="true">▤</span><span>Screenings <span class="history-count" id="screenings-count"></span></span></span><span class="chevron" aria-hidden="true">⌄</span>
+            </button>
+            <ul class="history-list" id="screenings-list" aria-live="polite" hidden></ul>
+          </section>
+          <section class="history-group vitals-group">
+            <button class="history-toggle" id="vitals-toggle" type="button" aria-expanded="false" aria-controls="vitals-content">
+              <span class="toggle-label"><span class="section-icon" aria-hidden="true">♥</span><span>Vitals &amp; Key Measurements <span class="history-count" id="vitals-count"></span></span></span><span class="chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="vitals-content" id="vitals-content" hidden>
+              <ul class="history-list" id="vitals-list" aria-live="polite"></ul>
+              <div id="other-observations" class="observation-groups"></div>
+            </div>
+          </section>
+        </div>
       </section>
       <section class="supporting">
         <details>
-          <summary>Additional patient summary</summary>
+          <summary>Additional Health Information</summary>
           <h3>Problems</h3><ul id="problems"></ul>
           <h3>Allergies</h3><ul id="allergies"></ul>
           <h3>Medications</h3><ul id="medications"></ul>
-          <h3>Other observations</h3><div id="other-observations" class="observation-groups"></div>
         </details>
-        <div class="share">
-          <h2>SMART Health Link</h2>
+      </section>
+      <section class="share" aria-labelledby="share-title">
+          <h2 id="share-title">Health Summary &amp; Sharing</h2>
           <p class="muted">Create an encrypted International Patient Summary and QR code for sharing.</p>
           <p><button id="share" class="primary" type="button">Create health link</button></p>
           <p id="share-status" class="muted" aria-live="polite"></p>
           <textarea id="share-link" hidden readonly aria-label="SMART Health Link"></textarea>
           <div id="qr" aria-label="QR code for the SMART Health Link"></div>
-        </div>
-        <p><a href="./" id="sign-out">Sign out</a></p>
       </section>
     </section>
     <p id="error" class="error" role="alert" hidden></p>
@@ -151,7 +181,7 @@
     });
     bindHistoryToggle("vaccines-toggle", "vaccines-list");
     bindHistoryToggle("screenings-toggle", "screenings-list");
-    bindHistoryToggle("vitals-toggle", "vitals-list");
+    bindHistoryToggle("vitals-toggle", "vitals-content");
 
     function bindHistoryToggle(buttonId, listId) {
       var button = document.getElementById(buttonId);
@@ -160,7 +190,7 @@
         var expanded = button.getAttribute("aria-expanded") === "true";
         button.setAttribute("aria-expanded", String(!expanded));
         list.hidden = expanded;
-        button.lastElementChild.textContent = expanded ? "+" : "−";
+        button.lastElementChild.textContent = expanded ? "⌄" : "⌃";
       });
     }
 
