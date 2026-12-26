@@ -93,7 +93,13 @@
     .action li + li { margin-top:5px; }
     .action .clear { color:var(--green); }
     .share { padding:0; overflow:hidden; background:#fff; }
-    .share-heading { display:flex; align-items:center; gap:12px; padding:13px 17px; background:#dff2f4; }
+    .share-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:13px 17px; border:0; background:#dff2f4; color:var(--blue); text-align:left; cursor:pointer; }
+    .share-heading:hover { background:#d4edef; }
+    .share-heading:focus-visible { outline:3px solid #8ccbd0; outline-offset:-3px; }
+    .share-heading-main { display:flex; align-items:center; gap:12px; min-width:0; }
+    .share-title-text { display:block; font-size:1.12rem; font-weight:750; }
+    .share-subtitle { display:block; margin-top:2px; color:var(--muted); font-size:.9rem; font-weight:400; }
+    .share-content[hidden] { display:none; }
     .share-icon { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#bfe7e9; color:var(--teal); font-size:1.3rem; }
     .share-heading h2 { color:var(--blue); font-size:1.12rem; }
     .share-heading p { margin:2px 0 0; }
@@ -204,11 +210,12 @@
         </details>
       </section>
       <section class="share" aria-labelledby="share-title">
-        <div class="share-heading">
-          <span class="share-icon" aria-hidden="true">♥</span>
-          <div><h2 id="share-title">Health Summary &amp; Sharing</h2><p class="muted">Create and share your encrypted health summary.</p></div>
-        </div>
-        <div class="share-content">
+        <button class="share-heading share-toggle" id="share-toggle" type="button" aria-expanded="true" aria-controls="share-content">
+          <span class="share-heading-main"><span class="share-icon" aria-hidden="true">♥</span>
+          <span><span class="share-title-text" id="share-title">Health Summary &amp; Sharing</span><span class="share-subtitle">Create and share your encrypted health summary.</span></span></span>
+          <span class="chevron" aria-hidden="true">⌃</span>
+        </button>
+        <div class="share-content" id="share-content">
           <p class="share-intro"><span class="share-shield" aria-hidden="true">✓</span> Choose which information to include in your encrypted health summary.</p>
           <div class="selection-heading"><strong>Include in health link</strong><span id="selection-count" class="muted">6 of 6 selected</span></div>
           <div class="share-options" role="group" aria-label="Optional health information to include">
@@ -266,6 +273,7 @@
     bindHistoryToggle("screenings-toggle", "screenings-list");
     bindHistoryToggle("vitals-toggle", "vitals-content");
     bindHistoryToggle("action-toggle", "reminders-panel");
+    bindHistoryToggle("share-toggle", "share-content");
     document.querySelectorAll(".share-choice").forEach(function(input) {
       input.addEventListener("change", updateSelectionCount);
     });
