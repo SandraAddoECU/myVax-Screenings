@@ -304,7 +304,8 @@
         var expanded = button.getAttribute("aria-expanded") === "true";
         button.setAttribute("aria-expanded", String(!expanded));
         list.hidden = expanded;
-        button.lastElementChild.textContent = expanded ? "⌄" : "⌃";
+        var chevron = button.querySelector(".chevron");
+        if (chevron) chevron.textContent = expanded ? "⌄" : "⌃";
       });
     }
 
