@@ -18,6 +18,7 @@
     .brand-name { margin:0; color:var(--blue); font-size:1.35rem; line-height:1.2; font-weight:750; }
     .sign-out { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:8px 18px; border:0; border-radius:9px; background:var(--blue); color:#fff; font:600 .92rem system-ui,-apple-system,Segoe UI,sans-serif; text-decoration:none; cursor:pointer; }
     .sign-out:hover { background:#1b596e; }
+    .dashboard-footer { display:flex; justify-content:flex-start; padding:0 26px 22px; }
     .patient { margin:22px 26px 18px; padding:16px 18px; border-radius:16px; background:var(--pale); text-align:left; }
     .patient-label { margin:0 0 7px; color:#376a78; font-size:.78rem; font-weight:700; letter-spacing:.035em; }
     .patient-name { margin:0 0 4px; color:var(--blue); font-size:1.75rem; line-height:1.25; font-weight:650; }
@@ -136,6 +137,7 @@
     .privacy-note { display:flex; gap:8px; align-items:center; margin:10px 0 0 !important; color:var(--muted); font-size:.83rem; font-style:italic; }
     .privacy-note span { color:var(--teal); font-style:normal; font-weight:800; }
     @media(max-width:700px) {
+      .dashboard-footer { padding:0 14px 18px; }
       .action { margin:0 14px 15px; padding:0; }
       .action-content { padding:10px 14px 13px; }
       .share-actions { align-items:stretch; flex-direction:column; }
@@ -167,7 +169,6 @@
           </svg>
           <h1 class="brand-name">My Vax &amp; Screenings</h1>
         </div>
-        <a href="./" id="sign-out" class="sign-out">Sign Out</a>
       </header>
       <header class="patient">
         <p class="patient-label">PATIENT RECORD</p>
@@ -256,6 +257,9 @@
           <div id="qr" aria-label="QR code for the SMART Health Link"></div>
         </div>
       </section>
+      <div class="dashboard-footer">
+        <a href="./" id="sign-out" class="sign-out">Sign Out</a>
+      </div>
     </section>
     <p id="error" class="error" role="alert" hidden></p>
   </main>
